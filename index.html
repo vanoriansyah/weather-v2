@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Atmosfera V2 - Aplikasi cuaca modern dengan prakiraan per jam, 7 hari, kualitas udara, berita cuaca global, dan favorit berbasis localStorage." />
+  <meta name="theme-color" content="#0ea5e9" />
+  <title>Atmosfera V2 — Prakiraan Cuaca &amp; Berita Iklim</title>
+
+  <!-- Font modern dengan dukungan karakter lengkap untuk Bahasa Indonesia -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Stylesheet utama Atmosfera V2 -->
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body data-weather="cerah">
+  <!-- Lapisan animasi cuaca dinamis di belakang konten (dikontrol oleh CSS & JS) -->
+  <div id="weather-fx-layer" class="weather-fx-layer" aria-hidden="true"></div>
+
+  <!-- Wrapper utama aplikasi -->
+  <div class="app-shell">
+    <!-- Header navigasi utama (sticky glassmorphism) -->
+    <header class="app-header">
+      <div class="header-inner">
+        <!-- Logo & identitas merek -->
+        <button type="button" class="brand" id="brand-home-btn" aria-label="Kembali ke beranda Atmosfera V2">
+          <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="22" cy="13" r="6" fill="#fbbf24" />
+              <path d="M11 26h14.5a5.5 5.5 0 0 0 .8-10.94A7 7 0 0 0 12.9 14.2 5 5 0 0 0 11 26Z" fill="#ffffff" />
+            </svg>
+          </span>
+          <span class="brand-text">
+            <strong>Atmosfera</strong>
+            <span class="brand-badge">V2</span>
+          </span>
+        </button>
+
+        <!-- Navigasi tab desktop -->
+        <nav class="desktop-nav" aria-label="Navigasi utama">
+          <button type="button" class="nav-btn active" data-tab="beranda">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+            <span>Beranda</span>
+          </button>
+          <button type="button" class="nav-btn" data-tab="prakiraan">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span>Prakiraan</span>
+          </button>
+          <button type="button" class="nav-btn" data-tab="favorit">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <span>Favorit</span>
+            <span class="nav-count" id="nav-fav-count">0</span>
+          </button>
+          <button type="button" class="nav-btn" data-tab="berita">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>
+            <span>Berita &amp; AQI</span>
+          </button>
+        </nav>
+
+        <!-- Kontrol cepat: unit suhu dan tema gelap/terang -->
+        <div class="header-actions">
+          <button type="button" class="icon-pill-btn" id="unit-toggle-btn" title="Ganti satuan suhu" aria-label="Ganti satuan suhu antara Celsius dan Fahrenheit">
+            <span id="unit-label">°C</span>
+          </button>
+          <button type="button" class="icon-pill-btn" id="theme-toggle-btn" title="Ubah tema gelap atau terang" aria-label="Ubah tema gelap atau terang">
+            <svg id="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg id="theme-icon-moon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Konten utama -->
+    <main class="main-container">
+      <!-- Bilah pencarian kota global -->
+      <section class="search-section" aria-label="Pencarian kota">
+        <form id="search-form" class="search-form" autocomplete="off" role="search">
+          <div class="search-input-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input
+              type="text"
+              id="city-search-input"
+              class="search-input"
+              placeholder="Cari kota mana saja di dunia (mis. Banjarbaru, Tokyo, London)..."
+              aria-label="Nama kota"
+              aria-autocomplete="list"
+              aria-controls="search-suggestions"
+              aria-expanded="false"
+            />
+            <button type="button" id="search-clear-btn" class="search-clear-btn hidden" aria-label="Bersihkan kolom pencarian">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+
+          <button type="submit" class="btn btn-primary search-submit-btn">
+            <span>Cari</span>
+          </button>
+
+          <button type="button" id="gps-btn" class="btn btn-glass gps-btn" title="Gunakan lokasi GPS saat ini" aria-label="Gunakan lokasi saya">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/></svg>
+            <span class="gps-label">Lokasi Saya</span>
+          </button>
+        </form>
+
+        <!-- Dropdown hasil autocomplete pencarian -->
+        <ul id="search-suggestions" class="search-suggestions hidden" role="listbox" aria-label="Saran kota"></ul>
+
+        <!-- Baris chip kota favorit & riwayat cepat -->
+        <div id="quick-cities-bar" class="quick-cities-bar" aria-label="Akses cepat kota"></div>
+      </section>
+
+      <!-- Tampilan Loading Skeleton -->
+      <section id="skeleton-view" class="skeleton-view hidden" aria-live="polite" aria-label="Sedang memuat data cuaca">
+        <div class="glass-card skeleton-hero">
+          <div class="skeleton-col">
+            <div class="skeleton skeleton-line w-40 h-md"></div>
+            <div class="skeleton skeleton-line w-60 h-sm"></div>
+            <div class="skeleton skeleton-line w-50 h-xl"></div>
+            <div class="skeleton skeleton-line w-70 h-sm"></div>
+          </div>
+          <div class="skeleton skeleton-circle"></div>
+        </div>
+        <div class="metrics-grid">
+          <div class="glass-card skeleton-metric"><div class="skeleton skeleton-line w-60 h-sm"></div><div class="skeleton skeleton-line w-40 h-lg"></div></div>
+          <div class="glass-card skeleton-metric"><div class="skeleton skeleton-line w-60 h-sm"></div><div class="skeleton skeleton-line w-40 h-lg"></div></div>
+          <div class="glass-card skeleton-metric"><div class="skeleton skeleton-line w-60 h-sm"></div><div class="skeleton skeleton-line w-40 h-lg"></div></div>
+          <div class="glass-card skeleton-metric"><div class="skeleton skeleton-line w-60 h-sm"></div><div class="skeleton skeleton-line w-40 h-lg"></div></div>
+          <div class="glass-card skeleton-metric"><div class="skeleton skeleton-line w-60 h-sm"></div><div class="skeleton skeleton-line w-40 h-lg"></div></div>
+          <div class="glass-card skeleton-metric"><div class="skeleton skeleton-line w-60 h-sm"></div><div class="skeleton skeleton-line w-40 h-lg"></div></div>
+        </div>
+        <div class="glass-card skeleton-chart">
+          <div class="skeleton skeleton-line w-40 h-md"></div>
+          <div class="skeleton skeleton-block"></div>
+        </div>
+      </section>
+
+      <!-- Tampilan Error ketika kota tidak ditemukan atau jaringan bermasalah -->
+      <section id="error-view" class="glass-card error-view hidden" role="alert">
+        <div class="error-icon" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="32" r="28" stroke="currentColor" stroke-width="3" stroke-dasharray="6 6" opacity="0.4"/>
+            <path d="M22 39h20a8 8 0 0 0 1-15.94 11 11 0 0 0-21.3-1.4A7 7 0 0 0 22 39Z" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+            <path d="m28 28 8 8M36 28l-8 8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h2 id="error-title" class="error-title">Kota tidak ditemukan</h2>
+        <p id="error-message" class="error-message">Kami tidak dapat menemukan data cuaca untuk pencarian tersebut. Periksa ejaan atau coba pilih salah satu kota populer di bawah ini.</p>
+        <div class="error-actions">
+          <button type="button" id="error-retry-btn" class="btn btn-primary">Coba Lagi</button>
+        </div>
+        <div id="error-suggestions" class="error-suggestions"></div>
+      </section>
+
+      <!-- ================= TAB 1: BERANDA ================= -->
+      <section id="tab-beranda" class="tab-panel active" aria-label="Ringkasan cuaca saat ini">
+        <!-- Kartu utama cuaca saat ini -->
+        <article class="glass-card hero-card">
+          <div class="hero-top">
+            <div class="hero-location">
+              <div class="location-badge-row">
+                <span class="badge-live"><span class="live-dot"></span> Real-time</span>
+                <span id="hero-coords" class="coords-pill">0.00°, 0.00°</span>
+              </div>
+              <h1 id="hero-city-name" class="hero-city">Memuat...</h1>
+              <p id="hero-region-time" class="hero-subtitle">—</p>
+            </div>
+            <div class="hero-action-group">
+              <button type="button" id="fav-toggle-btn" class="btn btn-glass btn-icon-label" aria-pressed="false" title="Simpan atau hapus dari kota favorit">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <span id="fav-toggle-label">Simpan</span>
+              </button>
+              <button type="button" id="copy-weather-btn" class="btn btn-glass btn-square" title="Salin ringkasan cuaca" aria-label="Salin ringkasan cuaca">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              </button>
+              <button type="button" id="refresh-weather-btn" class="btn btn-glass btn-square" title="Muat ulang data cuaca" aria-label="Muat ulang data cuaca">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="hero-main">
+            <div class="hero-temp-block">
+              <div class="hero-temp-row">
+                <span id="hero-temp" class="hero-temp">--°</span>
+                <div class="hero-condition-meta">
+                  <span id="hero-condition" class="hero-condition">—</span>
+                  <span id="hero-feels-like" class="hero-feels">Terasa seperti —</span>
+                </div>
+              </div>
+              <div class="hero-minmax-row">
+                <span id="hero-temp-max" class="minmax-chip high">Maks —</span>
+                <span id="hero-temp-min" class="minmax-chip low">Min —</span>
+                <span id="hero-rain-chance" class="minmax-chip rain">Peluang Hujan —</span>
+              </div>
+            </div>
+            <div id="hero-icon-wrap" class="hero-icon-wrap" aria-hidden="true"></div>
+          </div>
+        </article>
+
+        <!-- Grid metrik utama cuaca -->
+        <div class="metrics-grid" id="metrics-grid">
+          <article class="glass-card metric-card">
+            <div class="metric-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+              <span>Kelembaban</span>
+            </div>
+            <div id="metric-humidity" class="metric-value">--%</div>
+            <div class="metric-bar"><span id="metric-humidity-bar"></span></div>
+            <p id="metric-humidity-desc" class="metric-desc">—</p>
+          </article>
+
+          <article class="glass-card metric-card">
+            <div class="metric-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>
+              <span>Angin</span>
+            </div>
+            <div id="metric-wind" class="metric-value">-- km/j</div>
+            <p id="metric-wind-dir" class="metric-sub">Arah: —</p>
+            <p id="metric-wind-gust" class="metric-desc">Hembusan: —</p>
+          </article>
+
+          <article class="glass-card metric-card">
+            <div class="metric-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+              <span>Indeks UV</span>
+            </div>
+            <div id="metric-uv" class="metric-value">--</div>
+            <div class="metric-bar uv-bar"><span id="metric-uv-bar"></span></div>
+            <p id="metric-uv-desc" class="metric-desc">—</p>
+          </article>
+
+          <article class="glass-card metric-card">
+            <div class="metric-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+              <span>Tekanan Udara</span>
+            </div>
+            <div id="metric-pressure" class="metric-value">-- hPa</div>
+            <p id="metric-cloud-cover" class="metric-sub">Tutupan Awan: —</p>
+            <p id="metric-pressure-desc" class="metric-desc">—</p>
+          </article>
+
+          <article class="glass-card metric-card">
+            <div class="metric-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              <span>Jarak Pandang</span>
+            </div>
+            <div id="metric-visibility" class="metric-value">-- km</div>
+            <p id="metric-precip" class="metric-sub">Curah Hujan: —</p>
+            <p id="metric-visibility-desc" class="metric-desc">—</p>
+          </article>
+
+          <article class="glass-card metric-card">
+            <div class="metric-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v4"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="M16 18a4 4 0 0 0-8 0"/></svg>
+              <span>Matahari</span>
+            </div>
+            <div class="sun-times-grid">
+              <div>
+                <span class="sun-label">Terbit</span>
+                <strong id="metric-sunrise" class="sun-time">--:--</strong>
+              </div>
+              <div>
+                <span class="sun-label">Terbenam</span>
+                <strong id="metric-sunset" class="sun-time">--:--</strong>
+              </div>
+            </div>
+            <p id="metric-daylight" class="metric-desc">Durasi siang: —</p>
+          </article>
+        </div>
+
+        <!-- Kartu Grafik Suhu Per Jam (24 Jam) -->
+        <article class="glass-card chart-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Grafik Suhu 24 Jam ke Depan</h2>
+              <p class="card-subtitle">Sentuh atau arahkan kursor pada grafik untuk detail suhu, peluang hujan, angin, dan UV</p>
+            </div>
+            <div class="chart-legend">
+              <span class="legend-item"><i class="dot temp"></i> Suhu</span>
+              <span class="legend-item"><i class="dot rain"></i> Peluang Hujan</span>
+            </div>
+          </div>
+
+          <div class="chart-wrapper" id="hourly-chart-wrapper">
+            <canvas id="hourly-temp-chart" aria-label="Grafik garis suhu per jam selama 24 jam ke depan"></canvas>
+            <div id="chart-tooltip" class="chart-tooltip hidden" role="tooltip"></div>
+          </div>
+
+          <!-- Daftar ringkas per jam yang dapat digeser secara horizontal -->
+          <div id="hourly-strip" class="hourly-strip" aria-label="Prakiraan ringkas per jam"></div>
+        </article>
+
+        <!-- Layout 2 kolom desktop: Ringkasan 7 Hari & Rekomendasi Cerdas -->
+        <div class="split-grid">
+          <article class="glass-card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Prakiraan 7 Hari</h2>
+                <p class="card-subtitle">Rentang suhu minimum dan maksimum harian</p>
+              </div>
+              <button type="button" class="btn-link" data-goto-tab="prakiraan">Detail Lengkap &rarr;</button>
+            </div>
+            <div id="home-daily-list" class="daily-list compact"></div>
+          </article>
+
+          <article class="glass-card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Rekomendasi Aktivitas</h2>
+                <p class="card-subtitle">Saran otomatis berdasarkan kondisi cuaca kota saat ini</p>
+              </div>
+              <button type="button" class="btn-link" data-goto-tab="berita">Lihat AQI &rarr;</button>
+            </div>
+            <div id="smart-advice-list" class="advice-list"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ================= TAB 2: PRAKIRAAN DETAIL ================= -->
+      <section id="tab-prakiraan" class="tab-panel" aria-label="Prakiraan lengkap 7 hari dan 24 jam">
+        <article class="glass-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Prakiraan Lengkap 7 Hari — <span id="forecast-city-label">—</span></h2>
+              <p class="card-subtitle">Klik setiap baris hari untuk membuka detail UV, angin, matahari terbit/terbenam, dan curah hujan</p>
+            </div>
+          </div>
+          <div id="full-daily-list" class="daily-list"></div>
+        </article>
+
+        <article class="glass-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Rincian 24 Jam Mendatang</h2>
+              <p class="card-subtitle">Filter parameter cuaca yang ingin kamu fokuskan</p>
+            </div>
+            <div class="filter-pills" id="hourly-filter-pills" role="tablist" aria-label="Filter detail per jam">
+              <button type="button" class="pill active" data-hourly-filter="all">Semua</button>
+              <button type="button" class="pill" data-hourly-filter="temp">Suhu</button>
+              <button type="button" class="pill" data-hourly-filter="rain">Hujan</button>
+              <button type="button" class="pill" data-hourly-filter="uv">UV</button>
+              <button type="button" class="pill" data-hourly-filter="wind">Angin</button>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="forecast-table" id="hourly-detail-table">
+              <thead>
+                <tr>
+                  <th>Jam</th>
+                  <th>Kondisi</th>
+                  <th data-col="temp">Suhu</th>
+                  <th data-col="temp">Terasa</th>
+                  <th data-col="rain">Peluang Hujan</th>
+                  <th data-col="rain">Curah</th>
+                  <th data-col="uv">UV</th>
+                  <th data-col="wind">Angin</th>
+                </tr>
+              </thead>
+              <tbody id="hourly-detail-tbody"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <!-- ================= TAB 3: FAVORIT & RIWAYAT ================= -->
+      <section id="tab-favorit" class="tab-panel" aria-label="Kota favorit dan riwayat pencarian">
+        <article class="glass-card">
+          <div class="card-header wrap">
+            <div>
+              <h2 class="card-title">Kota Favorit Tersimpan</h2>
+              <p class="card-subtitle">Disimpan otomatis di browser (localStorage). Klik kota untuk langsung melihat cuacanya.</p>
+            </div>
+            <div class="card-header-actions">
+              <select id="fav-sort-select" class="select-input" aria-label="Urutkan kota favorit">
+                <option value="newest">Terbaru</option>
+                <option value="name">Nama (A-Z)</option>
+                <option value="temp">Suhu Tertinggi</option>
+              </select>
+              <button type="button" id="add-current-fav-btn" class="btn btn-primary btn-sm">+ Simpan Kota Aktif</button>
+            </div>
+          </div>
+          <div id="favorites-grid" class="favorites-grid"></div>
+        </article>
+
+        <article class="glass-card">
+          <div class="card-header wrap">
+            <div>
+              <h2 class="card-title">Riwayat Pencarian</h2>
+              <p class="card-subtitle">Hingga 15 kota terakhir yang pernah kamu cari</p>
+            </div>
+            <button type="button" id="clear-history-btn" class="btn btn-danger-ghost btn-sm">Hapus Semua Riwayat</button>
+          </div>
+          <div id="history-list" class="history-list"></div>
+        </article>
+      </section>
+
+      <!-- ================= TAB 4: BERITA & KUALITAS UDARA ================= -->
+      <section id="tab-berita" class="tab-panel" aria-label="Kualitas udara, fenomena alam global, dan berita cuaca">
+        <!-- Kartu Kualitas Udara (Open-Meteo Air Quality API) -->
+        <article class="glass-card">
+          <div class="card-header wrap">
+            <div>
+              <h2 class="card-title">Kualitas Udara (AQI) — <span id="aqi-city-label">—</span></h2>
+              <p class="card-subtitle">Data langsung dari Open-Meteo Air Quality API (CAMS Copernicus)</p>
+            </div>
+            <button type="button" id="refresh-web-btn" class="btn btn-glass btn-sm">Muat Ulang Feed</button>
+          </div>
+          <div id="aqi-container" class="aqi-container"></div>
+        </article>
+
+        <!-- Peringatan & Fenomena Alam Global (NASA EONET v3) -->
+        <article class="glass-card">
+          <div class="card-header wrap">
+            <div>
+              <h2 class="card-title">Pantauan Fenomena Alam Global (NASA EONET)</h2>
+              <p class="card-subtitle">Kejadian aktif terkini seperti badai ekstrem, kebakaran hutan, dan aktivitas vulkanik</p>
+            </div>
+            <div class="filter-pills" id="event-filter-pills" role="tablist" aria-label="Filter kategori fenomena alam">
+              <button type="button" class="pill active" data-event-filter="all">Semua</button>
+              <button type="button" class="pill" data-event-filter="severeStorms">Badai</button>
+              <button type="button" class="pill" data-event-filter="wildfires">Kebakaran</button>
+              <button type="button" class="pill" data-event-filter="volcanoes">Gunung Api</button>
+              <button type="button" class="pill" data-event-filter="seaLakeIce">Es &amp; Laut</button>
+            </div>
+          </div>
+          <div id="events-grid" class="events-grid"></div>
+        </article>
+
+        <!-- Berita Cuaca, Satelit & Iklim (Spaceflight News API v4) -->
+        <article class="glass-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Berita Cuaca, Satelit &amp; Iklim</h2>
+              <p class="card-subtitle">Artikel terkini dari API publik Spaceflight News v4</p>
+            </div>
+          </div>
+          <div id="news-grid" class="news-grid"></div>
+        </article>
+      </section>
+    </main>
+
+    <!-- Footer informasi sumber data -->
+    <footer class="app-footer">
+      <p>
+        <strong>Atmosfera V2</strong> — Data cuaca oleh
+        <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>,
+        lokasi oleh
+        <a href="https://www.bigdatacloud.com/" target="_blank" rel="noopener noreferrer">BigDataCloud</a>,
+        fenomena alam oleh
+        <a href="https://eonet.gsfc.nasa.gov/" target="_blank" rel="noopener noreferrer">NASA EONET</a>,
+        dan berita oleh
+        <a href="https://spaceflightnewsapi.net/" target="_blank" rel="noopener noreferrer">Spaceflight News API</a>.
+      </p>
+      <p id="footer-updated-at" class="footer-meta">Siap memuat data cuaca terbaru.</p>
+    </footer>
+  </div>
+
+  <!-- Navigasi bawah khusus tampilan mobile -->
+  <nav class="mobile-bottom-nav" aria-label="Navigasi seluler">
+    <button type="button" class="nav-btn active" data-tab="beranda">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+      <span>Beranda</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="prakiraan">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span>Prakiraan</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="favorit">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      <span>Favorit</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="berita">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>
+      <span>Berita</span>
+    </button>
+  </nav>
+
+  <!-- Kontainer notifikasi Toast (pengganti alert()) -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Modal serbaguna (untuk edit catatan favorit & konfirmasi hapus) -->
+  <div id="app-modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title" class="modal-title">Judul Modal</h3>
+        <button type="button" id="modal-close-btn" class="icon-close-btn" aria-label="Tutup jendela">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+      <div id="modal-footer" class="modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- Urutan pemuatan script: database -> api -> web -> main -->
+  <script src="js/database.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/web.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
